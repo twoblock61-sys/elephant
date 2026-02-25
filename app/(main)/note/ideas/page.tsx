@@ -11,11 +11,11 @@ interface IdeasPageProps {
 }
 
 const IdeasPage = ({ initialNoteId }: IdeasPageProps) => {
-  const { notes, createNote, updateNote, deleteNote } = useNotesContext();
+  const { noteIndexes, createNote, updateNote, deleteNote, getNoteById } = useNotesContext();
   const [activeNoteId, setActiveNoteId] = useState<string | null>(initialNoteId || null);
   const [focusMode, setFocusMode] = useState(false);
 
-  const activeNote = notes.find((n) => n.id === activeNoteId);
+  const activeNote = getNoteById(activeNoteId || "");
 
   useEffect(() => {
     if (initialNoteId) {
@@ -25,14 +25,14 @@ const IdeasPage = ({ initialNoteId }: IdeasPageProps) => {
 
   useEffect(() => {
     // If no active note and we have notes, select the first one
-    if (!activeNoteId && notes.length > 0) {
-      setActiveNoteId(notes[0].id);
+    if (!activeNoteId && noteIndexes.length > 0) {
+      setActiveNoteId(noteIndexes[0].id);
     }
     // If active note was deleted, clear selection or select another
-    if (activeNoteId && !notes.find((n) => n.id === activeNoteId)) {
-      setActiveNoteId(notes[0]?.id || null);
+    if (activeNoteId && !noteIndexes.find((n) => n.id === activeNoteId)) {
+      setActiveNoteId(noteIndexes[0]?.id || null);
     }
-  }, [notes, activeNoteId]);
+  }, [noteIndexes, activeNoteId]);
 
   const handleCreateNote = () => {
     const note = createNote();
@@ -68,11 +68,12 @@ const IdeasPage = ({ initialNoteId }: IdeasPageProps) => {
           >
             <NotesListPanel
               title="All Ideas"
-              notes={notes}
+              noteIndexes={noteIndexes}
               activeNoteId={activeNoteId}
               onSelectNote={setActiveNoteId}
               onDeleteNote={handleDeleteNote}
               onCreateNote={handleCreateNote}
+              getNoteById={getNoteById}
             />
           </motion.div>
         )}

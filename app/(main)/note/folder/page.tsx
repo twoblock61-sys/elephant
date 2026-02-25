@@ -9,7 +9,7 @@ interface FolderPageProps {
 }
 
 const FolderPage = ({ onNavigate }: FolderPageProps) => {
-  const { folders, notes, createFolder, deleteFolder, createNote } = useNotesContext();
+  const { folders, noteIndexes, createFolder, deleteFolder, createNote, getNoteIndexesForFolder, getNoteById } = useNotesContext();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
@@ -23,7 +23,7 @@ const FolderPage = ({ onNavigate }: FolderPageProps) => {
   };
 
   const getNotesInFolder = (folderId: string) => {
-    return notes.filter((note) => note.folderId === folderId);
+    return getNoteIndexesForFolder(folderId);
   };
 
   const getFolderColor = (color: string) => {
@@ -168,23 +168,26 @@ const FolderPage = ({ onNavigate }: FolderPageProps) => {
                   </motion.button>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {folderNotes.map((note, index) => (
-                    <motion.div
-                      key={note.id}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: index * 0.05 }}
-                      onClick={() => onNavigate("ideas", note.id)}
-                      className="bg-card rounded-xl border border-border p-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all"
-                    >
-                      <h3 className="font-medium text-foreground truncate mb-2">
-                        {note.title || "Untitled"}
-                      </h3>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {note.blocks.find((b) => b.content)?.content || "No content"}
-                      </p>
-                    </motion.div>
-                  ))}
+                  {folderNotes.map((noteIndex, index) => {
+                    const fullNote = getNoteById(noteIndex.id);
+                    return (
+                      <motion.div
+                        key={noteIndex.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        onClick={() => onNavigate("ideas", noteIndex.id)}
+                        className="bg-card rounded-xl border border-border p-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all"
+                      >
+                        <h3 className="font-medium text-foreground truncate mb-2">
+                          {noteIndex.title || "Untitled"}
+                        </h3>
+                        <p className="text-sm text-muted-foreground line-clamp-2">
+                          {fullNote?.blocks.find((b) => b.content)?.content || "No content"}
+                        </p>
+                      </motion.div>
+                    );
+                  })}
                 </div>
               </>
             )}

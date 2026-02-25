@@ -91,6 +91,16 @@ export interface Note {
   isPinned?: boolean;
 }
 
+export interface NoteIndex {
+  id: string;
+  title: string;
+  tags: { id: string; label: string; color: string }[];
+  folderId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isPinned?: boolean;
+}
+
 export interface Folder {
   id: string;
   name: string;
@@ -119,9 +129,22 @@ const getStoredFolders = (): Folder[] => {
   }
 };
 
+const generateNoteIndexes = (notes: Note[]): NoteIndex[] => {
+  return notes.map((note) => ({
+    id: note.id,
+    title: note.title,
+    tags: note.tags,
+    folderId: note.folderId,
+    createdAt: note.createdAt,
+    updatedAt: note.updatedAt,
+    isPinned: note.isPinned,
+  }));
+};
+
 export const useNotes = () => {
   const [notes, setNotes] = useState<Note[]>(getStoredNotes);
   const [folders, setFolders] = useState<Folder[]>(getStoredFolders);
+  const [noteIndexes, setNoteIndexes] = useState<NoteIndex[]>(generateNoteIndexes(getStoredNotes()));
 
   useEffect(() => {
     localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
@@ -130,6 +153,11 @@ export const useNotes = () => {
   useEffect(() => {
     localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
   }, [folders]);
+
+  // Generate noteIndexes whenever notes change
+  useEffect(() => {
+    setNoteIndexes(generateNoteIndexes(notes));
+  }, [notes]);
 
   const createNote = useCallback((folderId: string | null = null): Note => {
     const newNote: Note = {
@@ -196,6 +224,15 @@ export const useNotes = () => {
     [notes]
   );
 
+  const getRecentNoteIndexes = useCallback(
+    (limit = 5) => {
+      return [...noteIndexes]
+        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+        .slice(0, limit);
+    },
+    [noteIndexes]
+  );
+
   const searchNotes = useCallback(
     (query: string) => {
       const lower = query.toLowerCase();
@@ -208,8 +245,23 @@ export const useNotes = () => {
     [notes]
   );
 
+  const getNoteIndexesForFolder = useCallback(
+    (folderId: string | null) => {
+      return noteIndexes.filter((index) => index.folderId === folderId);
+    },
+    [noteIndexes]
+  );
+
+  const getNoteById = useCallback(
+    (id: string) => {
+      return notes.find((note) => note.id === id);
+    },
+    [notes]
+  );
+
   return {
     notes,
+    noteIndexes,
     folders,
     createNote,
     updateNote,
@@ -218,6 +270,9 @@ export const useNotes = () => {
     deleteFolder,
     getNotesForFolder,
     getRecentNotes,
+    getRecentNoteIndexes,
+    getNoteIndexesForFolder,
     searchNotes,
+    getNoteById,
   };
 };

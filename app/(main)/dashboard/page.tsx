@@ -9,11 +9,11 @@ interface HomePageProps {
 }
 
 const Dashboard = ({ onNavigate }: HomePageProps) => {
-  const { notes, folders, getRecentNotes, createNote } = useNotesContext();
-  const recentNotes = getRecentNotes(6);
+  const { noteIndexes, folders, getRecentNoteIndexes, createNote, getNoteById } = useNotesContext();
+  const recentNoteIndexes = getRecentNoteIndexes(6);
 
   const stats = [
-    { label: "Total Notes", value: notes.length, icon: StickyNote, color: "primary" },
+    { label: "Total Notes", value: noteIndexes.length, icon: StickyNote, color: "primary" },
     { label: "Folders", value: folders.length, icon: FolderOpen, color: "accent" },
   ];
 
@@ -104,7 +104,7 @@ const Dashboard = ({ onNavigate }: HomePageProps) => {
             </button>
           </div>
 
-          {recentNotes.length === 0 ? (
+          {recentNoteIndexes.length === 0 ? (
             <div className="bg-card rounded-xl border border-border p-8 text-center">
               <StickyNote className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground mb-4">No notes yet</p>
@@ -119,38 +119,41 @@ const Dashboard = ({ onNavigate }: HomePageProps) => {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recentNotes.map((note, index) => (
-                <motion.div
-                  key={note.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 + index * 0.05 }}
-                  onClick={() => onNavigate("ideas", note.id)}
-                  className="bg-card rounded-xl border border-border p-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all"
-                >
-                  <h3 className="font-medium text-foreground truncate mb-2">
-                    {note.title || "Untitled"}
-                  </h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                    {note.blocks.find((b) => b.content)?.content || "No content"}
-                  </p>
-                  <div className="flex items-center justify-between">
-                    <div className="flex gap-1">
-                      {note.tags.slice(0, 2).map((tag) => (
-                        <span
-                          key={tag.id}
-                          className="px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary"
-                        >
-                          {tag.label}
-                        </span>
-                      ))}
+              {recentNoteIndexes.map((noteIndex, index) => {
+                const fullNote = getNoteById(noteIndex.id);
+                return (
+                  <motion.div
+                    key={noteIndex.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 + index * 0.05 }}
+                    onClick={() => onNavigate("ideas", noteIndex.id)}
+                    className="bg-card rounded-xl border border-border p-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all"
+                  >
+                    <h3 className="font-medium text-foreground truncate mb-2">
+                      {noteIndex.title || "Untitled"}
+                    </h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
+                      {fullNote?.blocks.find((b) => b.content)?.content || "No content"}
+                    </p>
+                    <div className="flex items-center justify-between">
+                      <div className="flex gap-1">
+                        {noteIndex.tags.slice(0, 2).map((tag) => (
+                          <span
+                            key={tag.id}
+                            className="px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary"
+                          >
+                            {tag.label}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(noteIndex.updatedAt), { addSuffix: true })}
+                      </span>
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(note.updatedAt), { addSuffix: true })}
-                    </span>
-                  </div>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           )}
         </motion.div>
