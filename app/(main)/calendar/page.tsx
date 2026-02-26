@@ -1,10 +1,11 @@
 "use client"
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { 
-  ChevronLeft, 
-  ChevronRight, 
-  StickyNote, 
+import {
+  ChevronLeft,
+  ChevronRight,
+  StickyNote,
   Calendar as CalendarIcon,
   LayoutGrid,
   List,
@@ -37,13 +38,10 @@ import WeekView from "@/components/calendar/WeekView";
 import DayView from "@/components/calendar/DayView";
 import AgendaView from "@/components/calendar/AgendaView";
 
-interface CalendarPageProps {
-  onNavigate: (nav: string, noteId?: string) => void;
-}
-
 type ViewMode = "month" | "week" | "day" | "agenda";
 
-const CalendarPage = ({ onNavigate }: CalendarPageProps) => {
+const CalendarPage = () => {
+  const router = useRouter();
   const { noteIndexes, getNoteById } = useNotesContext();
   const { events, createEvent, deleteEvent } = useCalendarEvents();
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -113,7 +111,7 @@ const CalendarPage = ({ onNavigate }: CalendarPageProps) => {
   };
 
   const handleNoteClick = (noteId: string) => {
-    onNavigate("ideas", noteId);
+    router.push(`/note/ideas?id=${noteId}`);
   };
 
   const viewModes = [

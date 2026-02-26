@@ -2,13 +2,12 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Folder, Plus, Trash2, FolderOpen, StickyNote, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useNotesContext } from "@/contexts/NotesContext";
 
-interface FolderPageProps {
-  onNavigate: (nav: string, noteId?: string) => void;
-}
-
-const FolderPage = ({ onNavigate }: FolderPageProps) => {
+const FolderPage = () => {
+  const router = useRouter();
   const { folders, noteIndexes, createFolder, deleteFolder, createNote, getNoteIndexesForFolder, getNoteById } = useNotesContext();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
@@ -140,8 +139,8 @@ const FolderPage = ({ onNavigate }: FolderPageProps) => {
                 <p className="text-muted-foreground mb-4">No notes in this folder</p>
                 <motion.button
                   onClick={() => {
-                    const note = createNote(selectedFolder.id);
-                    onNavigate("ideas", note.id);
+                    const note = createNote(selectedFolder?.id || null);
+                    router.push(`/note/ideas?id=${note.id}`);
                   }}
                   className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
                   whileHover={{ scale: 1.02 }}
@@ -156,8 +155,8 @@ const FolderPage = ({ onNavigate }: FolderPageProps) => {
                   <h3 className="text-lg font-semibold text-foreground">Notes</h3>
                   <motion.button
                     onClick={() => {
-                      const note = createNote(selectedFolder.id);
-                      onNavigate("ideas", note.id);
+                      const note = createNote(selectedFolder?.id || null);
+                      router.push(`/note/ideas?id=${note.id}`);
                     }}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
                     whileHover={{ scale: 1.02 }}
@@ -171,21 +170,21 @@ const FolderPage = ({ onNavigate }: FolderPageProps) => {
                   {folderNotes.map((noteIndex, index) => {
                     const fullNote = getNoteById(noteIndex.id);
                     return (
-                      <motion.div
-                        key={noteIndex.id}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ delay: index * 0.05 }}
-                        onClick={() => onNavigate("ideas", noteIndex.id)}
-                        className="bg-card rounded-xl border border-border p-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all"
-                      >
-                        <h3 className="font-medium text-foreground truncate mb-2">
-                          {noteIndex.title || "Untitled"}
-                        </h3>
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {fullNote?.blocks.find((b) => b.content)?.content || "No content"}
-                        </p>
-                      </motion.div>
+                      <Link key={noteIndex.id} href={`/note/ideas?id=${noteIndex.id}`}>
+                        <motion.div
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.05 }}
+                          className="bg-card rounded-xl border border-border p-4 cursor-pointer hover:border-primary/50 hover:shadow-md transition-all"
+                        >
+                          <h3 className="font-medium text-foreground truncate mb-2">
+                            {noteIndex.title || "Untitled"}
+                          </h3>
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {fullNote?.blocks.find((b) => b.content)?.content || "No content"}
+                          </p>
+                        </motion.div>
+                      </Link>
                     );
                   })}
                 </div>

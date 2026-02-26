@@ -1,16 +1,15 @@
 'use client';
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useNotesContext } from "@/contexts/NotesContext";
 import NotesListPanel from "@/components/NotesListPanel";
 import NoteEditorFull from "@/components/NoteEditorFull";
 import { StickyNote } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-interface IdeasPageProps {
-  initialNoteId?: string;
-}
-
-const IdeasPage = ({ initialNoteId }: IdeasPageProps) => {
+const IdeasPage = () => {
+  const searchParams = useSearchParams();
+  const initialNoteId = searchParams.get("id");
   const { noteIndexes, createNote, updateNote, deleteNote, getNoteById } = useNotesContext();
   const [activeNoteId, setActiveNoteId] = useState<string | null>(initialNoteId || null);
   const [focusMode, setFocusMode] = useState(false);
