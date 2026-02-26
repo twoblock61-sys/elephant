@@ -108,15 +108,25 @@ export interface Folder {
   createdAt: string;
 }
 
-const NOTES_KEY = "elephant-notes";
+const NOTE_INDEXES_KEY = "elephant-note-indexes";
+const NOTE_BLOCKS_KEY = "elephant-note-blocks";
 const FOLDERS_KEY = "elephant-folders";
 
-const getStoredNotes = (): Note[] => {
+const getStoredNoteIndexes = (): NoteIndex[] => {
   try {
-    const stored = localStorage.getItem(NOTES_KEY);
+    const stored = localStorage.getItem(NOTE_INDEXES_KEY);
     return stored ? JSON.parse(stored) : [];
   } catch {
     return [];
+  }
+};
+
+const getStoredNoteBlocks = (): Record<string, NoteBlock[]> => {
+  try {
+    const stored = localStorage.getItem(NOTE_BLOCKS_KEY);
+    return stored ? JSON.parse(stored) : {};
+  } catch {
+    return {};
   }
 };
 
@@ -129,62 +139,92 @@ const getStoredFolders = (): Folder[] => {
   }
 };
 
-const generateNoteIndexes = (notes: Note[]): NoteIndex[] => {
-  return notes.map((note) => ({
-    id: note.id,
-    title: note.title,
-    tags: note.tags,
-    folderId: note.folderId,
-    createdAt: note.createdAt,
-    updatedAt: note.updatedAt,
-    isPinned: note.isPinned,
-  }));
-};
-
 export const useNotes = () => {
-  const [notes, setNotes] = useState<Note[]>(getStoredNotes);
+  const [noteIndexes, setNoteIndexes] = useState<NoteIndex[]>(getStoredNoteIndexes);
+  const [noteBlocks, setNoteBlocks] = useState<Record<string, NoteBlock[]>>(getStoredNoteBlocks);
   const [folders, setFolders] = useState<Folder[]>(getStoredFolders);
-  const [noteIndexes, setNoteIndexes] = useState<NoteIndex[]>(generateNoteIndexes(getStoredNotes()));
 
+  // Persist noteIndexes to localStorage
   useEffect(() => {
-    localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
-  }, [notes]);
+    localStorage.setItem(NOTE_INDEXES_KEY, JSON.stringify(noteIndexes));
+  }, [noteIndexes]);
 
+  // Persist noteBlocks to localStorage
+  useEffect(() => {
+    localStorage.setItem(NOTE_BLOCKS_KEY, JSON.stringify(noteBlocks));
+  }, [noteBlocks]);
+
+  // Persist folders to localStorage
   useEffect(() => {
     localStorage.setItem(FOLDERS_KEY, JSON.stringify(folders));
   }, [folders]);
 
-  // Generate noteIndexes whenever notes change
-  useEffect(() => {
-    setNoteIndexes(generateNoteIndexes(notes));
-  }, [notes]);
-
   const createNote = useCallback((folderId: string | null = null): Note => {
-    const newNote: Note = {
-      id: crypto.randomUUID(),
+    const noteId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    // Create note index (metadata only)
+    const newNoteIndex: NoteIndex = {
+      id: noteId,
       title: "Untitled",
-      blocks: [{ id: crypto.randomUUID(), type: "text", content: "" }],
       tags: [],
       folderId,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
-    setNotes((prev) => [newNote, ...prev]);
-    return newNote;
+
+    // Create initial blocks
+    const initialBlocks: NoteBlock[] = [
+      { id: crypto.randomUUID(), type: "text", content: "" }
+    ];
+
+    // Update state
+    setNoteIndexes((prev) => [newNoteIndex, ...prev]);
+    setNoteBlocks((prev) => ({ ...prev, [noteId]: initialBlocks }));
+
+    // Return full Note object for type compatibility
+    return {
+      id: noteId,
+      title: "Untitled",
+      blocks: initialBlocks,
+      tags: [],
+      folderId,
+      createdAt: now,
+      updatedAt: now,
+    };
   }, []);
 
   const updateNote = useCallback((id: string, updates: Partial<Note>) => {
-    setNotes((prev) =>
-      prev.map((note) =>
-        note.id === id
-          ? { ...note, ...updates, updatedAt: new Date().toISOString() }
-          : note
+    const now = new Date().toISOString();
+
+    // Update noteIndex (metadata)
+    setNoteIndexes((prev) =>
+      prev.map((index) =>
+        index.id === id
+          ? {
+              ...index,
+              ...(updates.title && { title: updates.title }),
+              ...(updates.tags && { tags: updates.tags }),
+              ...(updates.folderId !== undefined && { folderId: updates.folderId }),
+              ...(updates.isPinned !== undefined && { isPinned: updates.isPinned }),
+              updatedAt: now,
+            }
+          : index
       )
     );
+
+    // Update blocks if provided
+    if (updates.blocks) {
+      setNoteBlocks((prev) => ({ ...prev, [id]: updates.blocks! }));
+    }
   }, []);
 
   const deleteNote = useCallback((id: string) => {
-    setNotes((prev) => prev.filter((note) => note.id !== id));
+    setNoteIndexes((prev) => prev.filter((index) => index.id !== id));
+    setNoteBlocks((prev) => {
+      const { [id]: _, ...rest } = prev;
+      return rest;
+    });
   }, []);
 
   const createFolder = useCallback((name: string): Folder => {
@@ -201,28 +241,12 @@ export const useNotes = () => {
 
   const deleteFolder = useCallback((id: string) => {
     setFolders((prev) => prev.filter((folder) => folder.id !== id));
-    setNotes((prev) =>
-      prev.map((note) =>
-        note.folderId === id ? { ...note, folderId: null } : note
+    setNoteIndexes((prev) =>
+      prev.map((index) =>
+        index.folderId === id ? { ...index, folderId: null } : index
       )
     );
   }, []);
-
-  const getNotesForFolder = useCallback(
-    (folderId: string | null) => {
-      return notes.filter((note) => note.folderId === folderId);
-    },
-    [notes]
-  );
-
-  const getRecentNotes = useCallback(
-    (limit = 5) => {
-      return [...notes]
-        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-        .slice(0, limit);
-    },
-    [notes]
-  );
 
   const getRecentNoteIndexes = useCallback(
     (limit = 5) => {
@@ -233,18 +257,6 @@ export const useNotes = () => {
     [noteIndexes]
   );
 
-  const searchNotes = useCallback(
-    (query: string) => {
-      const lower = query.toLowerCase();
-      return notes.filter(
-        (note) =>
-          note.title.toLowerCase().includes(lower) ||
-          note.blocks.some((block) => block.content.toLowerCase().includes(lower))
-      );
-    },
-    [notes]
-  );
-
   const getNoteIndexesForFolder = useCallback(
     (folderId: string | null) => {
       return noteIndexes.filter((index) => index.folderId === folderId);
@@ -252,27 +264,65 @@ export const useNotes = () => {
     [noteIndexes]
   );
 
+  // Get full Note by combining index + blocks
   const getNoteById = useCallback(
-    (id: string) => {
-      return notes.find((note) => note.id === id);
+    (id: string): Note | undefined => {
+      const index = noteIndexes.find((index) => index.id === id);
+      if (!index) return undefined;
+
+      const blocks = noteBlocks[id] || [];
+
+      return {
+        id: index.id,
+        title: index.title,
+        blocks,
+        tags: index.tags,
+        folderId: index.folderId,
+        createdAt: index.createdAt,
+        updatedAt: index.updatedAt,
+        isPinned: index.isPinned,
+      };
     },
-    [notes]
+    [noteIndexes, noteBlocks]
+  );
+
+  // Search across both indexes and blocks
+  const searchNotes = useCallback(
+    (query: string) => {
+      const lower = query.toLowerCase();
+      return noteIndexes.filter((index) => {
+        const matchesTitle = index.title.toLowerCase().includes(lower);
+        const blocks = noteBlocks[index.id] || [];
+        const matchesContent = blocks.some((block) =>
+          block.content.toLowerCase().includes(lower)
+        );
+        return matchesTitle || matchesContent;
+      });
+    },
+    [noteIndexes, noteBlocks]
+  );
+
+  // Get blocks for a specific note
+  const getBlocksForNote = useCallback(
+    (noteId: string): NoteBlock[] => {
+      return noteBlocks[noteId] || [];
+    },
+    [noteBlocks]
   );
 
   return {
-    notes,
     noteIndexes,
+    noteBlocks,
     folders,
     createNote,
     updateNote,
     deleteNote,
     createFolder,
     deleteFolder,
-    getNotesForFolder,
-    getRecentNotes,
     getRecentNoteIndexes,
     getNoteIndexesForFolder,
     searchNotes,
     getNoteById,
+    getBlocksForNote,
   };
 };
