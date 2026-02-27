@@ -38,7 +38,7 @@ const cardColors = [
 ];
 
 const FlashcardsPage = () => {
-  const { notes } = useNotesContext();
+  const { noteIndexes, getNoteById } = useNotesContext();
   const [decks, setDecks] = useState<FlashcardDeck[]>(getStoredDecks);
   const [studyMode, setStudyMode] = useState<{ cards: FlashcardItem[]; title: string } | null>(null);
   const [editingDeckId, setEditingDeckId] = useState<string | null>(null);
@@ -55,23 +55,26 @@ const FlashcardsPage = () => {
 
   const notesWithFlashcards = useMemo(() => {
     const grouped: NoteWithFlashcards[] = [];
-    notes.forEach(note => {
+    noteIndexes.forEach(noteIndex => {
+      const fullNote = getNoteById(noteIndex.id);
+      if (!fullNote) return;
+
       const noteCards: FlashcardItem[] = [];
-      note.blocks.forEach(block => {
+      fullNote.blocks.forEach(block => {
         if (block.type === "flashcard" && block.flashcards) {
           noteCards.push(...block.flashcards);
         }
       });
       if (noteCards.length > 0) {
         grouped.push({
-          id: note.id,
-          title: note.title || "Untitled",
+          id: noteIndex.id,
+          title: noteIndex.title || "Untitled",
           cards: noteCards,
         });
       }
     });
     return grouped;
-  }, [notes]);
+  }, [noteIndexes, getNoteById]);
 
   // Collect all flashcards from notes (for study all and count)
   const allNoteFlashcards = useMemo(() => {
