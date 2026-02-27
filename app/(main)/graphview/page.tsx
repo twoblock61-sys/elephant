@@ -7,7 +7,7 @@ import GraphView from "@/components/GraphView";
 const GraphPage = () => {
   const router = useRouter();
   const handleSelectNote = (noteId: string) => {
-    router.push(`/note/ideas?id=${noteId}`);
+    router.push(`/note/ideas/${noteId}`);
   };
 
   return (

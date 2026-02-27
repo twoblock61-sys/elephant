@@ -18,7 +18,7 @@ const Dashboard = () => {
 
   const handleQuickNote = () => {
     const note = createNote();
-    router.push(`/note/ideas?id=${note.id}`);
+    router.push(`/note/ideas/${note.id}`);
   };
 
   return (
@@ -119,7 +119,7 @@ const Dashboard = () => {
               {recentNoteIndexes.map((noteIndex, index) => {
                 const fullNote = getNoteById(noteIndex.id);
                 return (
-                  <Link key={noteIndex.id} href={`/note/ideas?id=${noteIndex.id}`}>
+                  <Link key={noteIndex.id} href={`/note/ideas/${noteIndex.id}`}>
                     <motion.div
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}

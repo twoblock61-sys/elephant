@@ -111,7 +111,7 @@ const CalendarPage = () => {
   };
 
   const handleNoteClick = (noteId: string) => {
-    router.push(`/note/ideas?id=${noteId}`);
+    router.push(`/note/ideas/${noteId}`);
   };
 
   const viewModes = [

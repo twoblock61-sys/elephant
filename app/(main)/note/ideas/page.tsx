@@ -1,114 +1,70 @@
 'use client';
-import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useNotesContext } from "@/contexts/NotesContext";
 import NotesListPanel from "@/components/NotesListPanel";
-import NoteEditorFull from "@/components/NoteEditorFull";
 import { StickyNote } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 const IdeasPage = () => {
-  const searchParams = useSearchParams();
-  const initialNoteId = searchParams.get("id");
-  const { noteIndexes, createNote, updateNote, deleteNote, getNoteById } = useNotesContext();
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(initialNoteId || null);
-  const [focusMode, setFocusMode] = useState(false);
-
-  const activeNote = getNoteById(activeNoteId || "");
-
-  useEffect(() => {
-    if (initialNoteId) {
-      setActiveNoteId(initialNoteId);
-    }
-  }, [initialNoteId]);
-
-  useEffect(() => {
-    // If no active note and we have notes, select the first one
-    if (!activeNoteId && noteIndexes.length > 0) {
-      setActiveNoteId(noteIndexes[0].id);
-    }
-    // If active note was deleted, clear selection or select another
-    if (activeNoteId && !noteIndexes.find((n) => n.id === activeNoteId)) {
-      setActiveNoteId(noteIndexes[0]?.id || null);
-    }
-  }, [noteIndexes, activeNoteId]);
+  const router = useRouter();
+  const { noteIndexes, createNote, deleteNote, getNoteById } = useNotesContext();
 
   const handleCreateNote = () => {
     const note = createNote();
-    setActiveNoteId(note.id);
+    router.push(`/note/ideas/${note.id}`);
+  };
+
+  const handleSelectNote = (noteId: string) => {
+    router.push(`/note/ideas/${noteId}`);
   };
 
   const handleDeleteNote = (id: string) => {
     deleteNote(id);
   };
 
-  // Keyboard shortcut for focus mode (Escape to exit)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && focusMode) {
-        setFocusMode(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [focusMode]);
-
   return (
-    <div className="flex-1 h-full flex overflow-hidden relative">
-      {/* Notes List - hidden in focus mode */}
-      <AnimatePresence>
-        {!focusMode && (
-          <motion.div
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: "auto", opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="overflow-hidden"
-          >
-            <NotesListPanel
-              title="All Ideas"
-              noteIndexes={noteIndexes}
-              activeNoteId={activeNoteId}
-              onSelectNote={setActiveNoteId}
-              onDeleteNote={handleDeleteNote}
-              onCreateNote={handleCreateNote}
-              getNoteById={getNoteById}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Editor */}
-      {activeNote ? (
-        <NoteEditorFull
-          note={activeNote}
-          onUpdate={(updates) => updateNote(activeNote.id, updates)}
-          focusMode={focusMode}
-          onToggleFocusMode={() => setFocusMode(!focusMode)}
+    <div className="flex-1 h-full flex overflow-hidden">
+      {/* Notes List */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3 }}
+        className="w-full md:w-96 flex-shrink-0"
+      >
+        <NotesListPanel
+          title="All Ideas"
+          noteIndexes={noteIndexes}
+          activeNoteId={null}
+          onSelectNote={handleSelectNote}
+          onDeleteNote={handleDeleteNote}
+          onCreateNote={handleCreateNote}
+          getNoteById={getNoteById}
         />
-      ) : (
-        <div className="flex-1 flex items-center justify-center bg-background">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center"
+      </motion.div>
+
+      {/* Empty State on Desktop */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.2 }}
+        className="flex-1 hidden md:flex items-center justify-center bg-background"
+      >
+        <div className="text-center">
+          <StickyNote className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-foreground mb-2">Select a note</h2>
+          <p className="text-muted-foreground mb-4">
+            Choose a note from the list or create a new one
+          </p>
+          <motion.button
+            onClick={handleCreateNote}
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
           >
-            <StickyNote className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-foreground mb-2">No note selected</h2>
-            <p className="text-muted-foreground mb-4">
-              Select a note from the list or create a new one
-            </p>
-            <motion.button
-              onClick={handleCreateNote}
-              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-medium"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              Create new note
-            </motion.button>
-          </motion.div>
+            Create new note
+          </motion.button>
         </div>
-      )}
+      </motion.div>
     </div>
   );
 };
