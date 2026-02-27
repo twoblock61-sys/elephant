@@ -1,20 +1,21 @@
 "use client"
 import { motion } from "framer-motion";
 import { format, isSameDay, isToday } from "date-fns";
-import { Note } from "@/hooks/useNotes";
+import { Note, NoteIndex } from "@/hooks/useNotes";
 import { CalendarEvent } from "@/hooks/useCalendarEvents";
 import { Plus, Trash2, StickyNote, Clock } from "lucide-react";
 
 interface DayViewProps {
   currentDate: Date;
-  notes: Note[];
+  notes: NoteIndex[];
   events: CalendarEvent[];
   onAddEvent: () => void;
   onNoteClick: (noteId: string) => void;
   onDeleteEvent: (eventId: string) => void;
+  getNoteById?: (id: string) => Note | undefined;
 }
 
-const DayView = ({ currentDate, notes, events, onAddEvent, onNoteClick, onDeleteEvent }: DayViewProps) => {
+const DayView = ({ currentDate, notes, events, onAddEvent, onNoteClick, onDeleteEvent, getNoteById }: DayViewProps) => {
   const dayNotes = notes.filter((note) => isSameDay(new Date(note.createdAt), currentDate));
   const dayEvents = events.filter((event) => isSameDay(new Date(event.date), currentDate));
   
